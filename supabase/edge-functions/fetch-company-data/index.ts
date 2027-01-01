@@ -198,12 +198,12 @@ async function fetchMca(cin: string): Promise<SourceResult> {
   if (official.status === "ok") return official;
   const mirror = await fetchMcaMirror(cin);
   if (mirror.status === "ok") return mirror;
-  // Both failed: report the official error, noting the mirror also failed.
+  // Both failed: report both errors for transparency.
   return {
     name: official.name,
     status: "error",
     via: official.via,
-    error: `${official.error ?? "MCA lookup failed."} (Keyless MCA mirror also unavailable.)`,
+    error: `${official.error ?? "MCA lookup failed."} (Keyless MCA mirror: ${mirror.error ?? "unavailable"}.)`,
   };
 }
 
