@@ -52,8 +52,18 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<publishable-or-anon-key>
 ### 3. Deploy the edge function
 Create a Supabase edge function named **`fetch-company-data`** with the source in
 [`supabase/edge-functions/fetch-company-data/index.ts`](supabase/edge-functions/fetch-company-data/index.ts).
-Optionally set the secret `MCA_API_KEY` (free key from https://api.data.gov.in) for the
-most reliable MCA data.
+
+The function fetches MCA company-master data through a three-tier chain, so CIN lookups
+work even without configuration:
+
+1. **Official data.gov.in feed** with the `MCA_API_KEY` secret — set a free key from
+   https://api.data.gov.in for a private quota and the most reliable MCA data.
+2. **Keyless public MCA mirror** — a free, CORS-enabled mirror of the same official
+   MCA master dataset, used automatically when the official feed needs a key.
+3. **data.gov.in sample key** — data.gov.in's own published public sample key
+   (heavily rate-limited; last resort).
+
+NSE and BSE are attempted best-effort and reported honestly per source in the UI.
 
 ### 4. Run
 
