@@ -1,0 +1,33 @@
+name: Edge function smoke test
+
+# Temporary verification workflow: exercises the deployed fetch-company-data
+# edge function end-to-end from a GitHub runner (full internet access).
+
+on:
+  push:
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test fetch-company-data edge function
+        run: |
+          URL="https://iberpsencgauqfaibqdi.supabase.co/functions/v1/fetch-company-data"
+
+          echo "=== Valid CIN (Reliance Industries L17110MH1973PLC000477) ==="
+          RESP=$(curl -s -m 60 -X POST "$URL" -H "Content-Type: application/json" \
+            -d '{"cin":"L17110MH1973PLC000477"}')
+          echo "$RESP" | head -c 2500
+          echo
+          echo "$RESP" | grep -q '"ok":true' || { echo "FAIL: response ok is not true"; exit 1; }
+          echo "$RESP" | grep -q '"company_name"' || { echo "FAIL: no MCA company_name in sources"; exit 1; }
+          echo "$RESP" | grep -qi '"name":"reliance' || { echo "FAIL: company name not resolved"; exit 1; }
+
+          echo "=== Invalid CIN (expect ok:false) ==="
+          BAD=$(curl -s -m 30 -X POST "$URL" -H "Content-Type: application/json" \
+            -d '{"cin":"BADCIN"}')
+          echo "$BAD" | head -c 500
+          echo
+          echo "$BAD" | grep -q '"ok":false' || { echo "FAIL: invalid CIN was not rejected"; exit 1; }
+
+          echo "SMOKE TEST PASSED"
