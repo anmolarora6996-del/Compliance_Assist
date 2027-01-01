@@ -22,9 +22,9 @@ jobs:
           : > "$RESULT"
           PASS=1
 
-          echo "=== Valid CIN (Reliance Industries L17110MH1973PLC000477) ===" >> "$RESULT"
+          echo "=== Valid CIN (Reliance Industries L17110MH1973PLC019786) ===" >> "$RESULT"
           RESP=$(curl -s -m 60 -X POST "$URL" -H "Content-Type: application/json" \
-            -d '{"cin":"L17110MH1973PLC000477"}')
+            -d '{"cin":"L17110MH1973PLC019786"}')
           echo "$RESP" >> "$RESULT"
           echo >> "$RESULT"
           if echo "$RESP" | grep -q '"ok":true'; then
@@ -37,7 +37,7 @@ jobs:
           else
             echo "CHECK mca company_name ....... FAIL" >> "$RESULT"; PASS=0
           fi
-          if echo "$RESP" | grep -qi '"name":"reliance'; then
+          if echo "$RESP" | grep -qi '"name":"reliance industries limited'; then
             echo "CHECK company name resolved .. PASS" >> "$RESULT"
           else
             echo "CHECK company name resolved .. FAIL" >> "$RESULT"; PASS=0
@@ -53,23 +53,6 @@ jobs:
           else
             echo "CHECK invalid CIN rejected ... FAIL" >> "$RESULT"; PASS=0
           fi
-
-          echo "=== DIAG: data.gov.in sample key, POC example CIN ===" >> "$RESULT"
-          curl -s -m 30 -w "\nhttp=%{http_code}\n" \
-            "https://api.data.gov.in/resource/4dbe5667-7b6b-41d7-82af-211562424d9a?filters%5BCIN%5D=U58201HR2025PTC128914&format=json&limit=10&api-key=579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b" | head -c 1200 >> "$RESULT"
-          echo >> "$RESULT"
-          echo "=== DIAG: data.gov.in sample key, Reliance CIN ===" >> "$RESULT"
-          curl -s -m 30 -w "\nhttp=%{http_code}\n" \
-            "https://api.data.gov.in/resource/4dbe5667-7b6b-41d7-82af-211562424d9a?filters%5BCIN%5D=L17110MH1973PLC000477&format=json&limit=10&api-key=579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b" | head -c 1200 >> "$RESULT"
-          echo >> "$RESULT"
-          echo "=== DIAG: mirror search RELIANCE INDUSTRIES ===" >> "$RESULT"
-          curl -s -m 30 -w "\nhttp=%{http_code}\n" \
-            "https://india-company-master-api.vercel.app/v1/search?name=RELIANCE%20INDUSTRIES&limit=5" | head -c 1500 >> "$RESULT"
-          echo >> "$RESULT"
-          echo "=== DIAG: mirror company POC example CIN ===" >> "$RESULT"
-          curl -s -m 30 -w "\nhttp=%{http_code}\n" \
-            "https://india-company-master-api.vercel.app/v1/company/U58201HR2025PTC128914" | head -c 800 >> "$RESULT"
-          echo >> "$RESULT"
 
           echo "VERDICT: $([ "$PASS" = 1 ] && echo PASSED || echo FAILED)" >> "$RESULT"
 

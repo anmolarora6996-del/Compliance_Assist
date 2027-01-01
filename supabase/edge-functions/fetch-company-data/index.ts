@@ -61,6 +61,15 @@ function json(body: unknown, status = 200): Response {
 
 const UA = "AuditAssistant/1.0 (+compliance audit tool)";
 
+/**
+ * Public sample key published by data.gov.in on its resource pages. It is
+ * heavily rate-limited (HTTP 429 under shared load) and capped at 10 records
+ * per call, so it is only a last-resort fallback. A dedicated MCA_API_KEY
+ * secret (free from https://api.data.gov.in) is strongly preferred.
+ */
+const DATA_GOV_IN_SAMPLE_KEY =
+  "579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b";
+
 /** First non-empty string among the given candidate keys. */
 function pick(record: Record<string, unknown>, keys: string[]): string | null {
   for (const key of keys) {
@@ -109,7 +118,7 @@ function toMcaRecord(
 }
 
 /** MCA official feed via data.gov.in OGD resource (needs api-key for quota). */
-async function fetchMcaOfficial(cin: string): Promise<SourceResult> {
+async function fetchMcaOfficial(cin: string, key?: string): Promise<SourceResult> {
   const name = "MCA (Ministry of Corporate Affairs)";
   const via = "data.gov.in OGD resource";
   try {
@@ -118,7 +127,7 @@ async function fetchMcaOfficial(cin: string): Promise<SourceResult> {
       format: "json",
       limit: "10",
     });
-    const apiKey = Deno.env.get("MCA_API_KEY");
+    const apiKey = key ?? Deno.env.get("MCA_API_KEY");
     if (apiKey) params.set("api-key", apiKey);
 
     const res = await fetch(
@@ -192,18 +201,30 @@ async function fetchMcaMirror(cin: string): Promise<SourceResult> {
   }
 }
 
-/** MCA: try the official feed first, fall back to the keyless mirror. */
+/**
+ * MCA lookup chain:
+ *   1. Official data.gov.in feed with the MCA_API_KEY secret (if configured).
+ *   2. Keyless public mirror of the same MCA master dataset.
+ *   3. Official data.gov.in feed with data.gov.in's published sample key
+ *      (heavily rate-limited — last resort).
+ */
 async function fetchMca(cin: string): Promise<SourceResult> {
+  const name = "MCA (Ministry of Corporate Affairs)";
   const official = await fetchMcaOfficial(cin);
   if (official.status === "ok") return official;
+
   const mirror = await fetchMcaMirror(cin);
   if (mirror.status === "ok") return mirror;
-  // Both failed: report both errors for transparency.
+
+  const sample = await fetchMcaOfficial(cin, DATA_GOV_IN_SAMPLE_KEY);
+  if (sample.status === "ok") return sample;
+
+  // All tiers failed: report the errors for transparency.
   return {
-    name: official.name,
+    name,
     status: "error",
     via: official.via,
-    error: `${official.error ?? "MCA lookup failed."} (Keyless MCA mirror: ${mirror.error ?? "unavailable"}.)`,
+    error: `${official.error ?? "MCA lookup failed."} (Mirror: ${mirror.error ?? "unavailable"}; sample key: ${sample.error ?? "unavailable"}.)`,
   };
 }
 
