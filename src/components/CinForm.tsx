@@ -22,12 +22,14 @@ export function CinForm({
   const [cin, setCin] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const [result, setResult] = useState<FetchedCompany | null>(null);
   const [saving, setSaving] = useState(false);
 
   const reset = () => {
     setCin("");
     setError(null);
+    setMessage(null);
     setResult(null);
     setLoading(false);
     setSaving(false);
@@ -51,6 +53,7 @@ export function CinForm({
 
     setLoading(true);
     setResult(null);
+    setMessage(null);
     const res = await fetchCompanyByCin(normalizeCin(cin));
     setLoading(false);
 
@@ -58,6 +61,7 @@ export function CinForm({
       setError(res.error || "Could not fetch company data. You can still add the company and enter details manually.");
       return;
     }
+    setMessage(res.message ?? null);
     setResult(res.company ?? null);
   };
 
@@ -172,6 +176,19 @@ export function CinForm({
                 </div>
               ))}
             </div>
+
+            {message ? (
+              <div
+                className={cn(
+                  "rounded-xl px-3.5 py-3 text-sm ring-1",
+                  /No public MCA record/i.test(message)
+                    ? "bg-amber-50 text-amber-800 ring-amber-200"
+                    : "bg-emerald-50 text-emerald-800 ring-emerald-200",
+                )}
+              >
+                {message}
+              </div>
+            ) : null}
 
             {/* Profile preview */}
             <div className="card overflow-hidden">

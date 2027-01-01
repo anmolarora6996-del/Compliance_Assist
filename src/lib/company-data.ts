@@ -5,6 +5,7 @@ import type { FetchedCompany, FetchedSource } from "./types";
 export interface FetchCompanyResult {
   ok: boolean;
   error?: string;
+  message?: string;
   company?: FetchedCompany;
   sources?: FetchedSource[];
 }

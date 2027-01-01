@@ -372,11 +372,21 @@ Deno.serve(async (req) => {
     const sources = [mca, nse, bse];
     const company = mergeCompany(cin, sources);
 
+    // Build a human-readable summary of what was fetched.
+    const mcaOk = mca.status === "ok";
+    const mcaNotFound = !mcaOk && /No company record found/i.test(mca.error ?? "");
+    const message = mcaOk
+      ? `Company data fetched from MCA${mca.via ? ` via ${mca.via}` : ""}.`
+      : mcaNotFound
+        ? "No public MCA record was found for this CIN. Verify the CIN, or save the company and enter its details manually."
+        : "Some sources were unavailable; showing the data that could be retrieved.";
+
     return json({
       ok: true,
       cin,
       company,
       sources,
+      message,
       fetchedAt: new Date().toISOString(),
     });
   } catch (err) {
