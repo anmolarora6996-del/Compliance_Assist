@@ -54,10 +54,13 @@ jobs:
             echo "CHECK invalid CIN rejected ... FAIL" >> "$RESULT"; PASS=0
           fi
 
-          echo "=== DIAG: MCA mirror direct ===" >> "$RESULT"
-          curl -s -m 30 -w "\nhttp=%{http_code}\n" \
-            "https://india-company-master-api.vercel.app/v1/company/L17110MH1973PLC000477" >> "$RESULT"
-          echo >> "$RESULT"
+          echo "=== DIAG: MCA mirror CIN sweep ===" >> "$RESULT"
+          for CIN in L17110MH1973PLC000477 U72900TN2004PTC044753 L27100KA1981PLC000499 L21100MH2000PL103308 L24110KL1980PLC003104 L00110MH1976PLC035472 L29100KL1981PLC008335 L30100MH1998PLC029838; do
+            echo "--- $CIN ---" >> "$RESULT"
+            curl -s -m 30 -w "\nhttp=%{http_code}\n" \
+              "https://india-company-master-api.vercel.app/v1/company/$CIN" | head -c 600 >> "$RESULT"
+            echo >> "$RESULT"
+          done
           echo "=== DIAG: data.gov.in direct (no key) ===" >> "$RESULT"
           curl -s -m 30 -w "\nhttp=%{http_code}\n" \
             "https://api.data.gov.in/resource/4dbe5667-7b6b-41d7-82af-211562424d9a?filters%5BCIN%5D=L17110MH1973PLC000477&format=json&limit=10" >> "$RESULT"
