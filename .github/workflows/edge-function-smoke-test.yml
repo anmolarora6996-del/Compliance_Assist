@@ -1,9 +1,11 @@
 name: Edge function smoke test
 
 # Temporary verification workflow: exercises the deployed fetch-company-data
-# edge function end-to-end from a GitHub runner (full internet access).
+# edge function end-to-end from a GitHub runner (full internet access), and
+# publishes the raw output as a private gist for retrieval.
 
 on:
+  workflow_dispatch:
   push:
 
 jobs:
@@ -12,22 +14,53 @@ jobs:
     steps:
       - name: Test fetch-company-data edge function
         run: |
+          set -u
           URL="https://iberpsencgauqfaibqdi.supabase.co/functions/v1/fetch-company-data"
+          RESULT=/tmp/result.md
+          : > "$RESULT"
+          PASS=1
 
-          echo "=== Valid CIN (Reliance Industries L17110MH1973PLC000477) ==="
+          echo "=== Valid CIN (Reliance Industries L17110MH1973PLC000477) ===" >> "$RESULT"
           RESP=$(curl -s -m 60 -X POST "$URL" -H "Content-Type: application/json" \
             -d '{"cin":"L17110MH1973PLC000477"}')
-          echo "$RESP" | head -c 2500
-          echo
-          echo "$RESP" | grep -q '"ok":true' || { echo "FAIL: response ok is not true"; exit 1; }
-          echo "$RESP" | grep -q '"company_name"' || { echo "FAIL: no MCA company_name in sources"; exit 1; }
-          echo "$RESP" | grep -qi '"name":"reliance' || { echo "FAIL: company name not resolved"; exit 1; }
+          echo "$RESP" >> "$RESULT"
+          echo >> "$RESULT"
+          if echo "$RESP" | grep -q '"ok":true'; then
+            echo "CHECK ok:true ................ PASS" >> "$RESULT"
+          else
+            echo "CHECK ok:true ................ FAIL" >> "$RESULT"; PASS=0
+          fi
+          if echo "$RESP" | grep -q '"company_name"'; then
+            echo "CHECK mca company_name ....... PASS" >> "$RESULT"
+          else
+            echo "CHECK mca company_name ....... FAIL" >> "$RESULT"; PASS=0
+          fi
+          if echo "$RESP" | grep -qi '"name":"reliance'; then
+            echo "CHECK company name resolved .. PASS" >> "$RESULT"
+          else
+            echo "CHECK company name resolved .. FAIL" >> "$RESULT"; PASS=0
+          fi
 
-          echo "=== Invalid CIN (expect ok:false) ==="
+          echo "=== Invalid CIN (expect ok:false) ===" >> "$RESULT"
           BAD=$(curl -s -m 30 -X POST "$URL" -H "Content-Type: application/json" \
             -d '{"cin":"BADCIN"}')
-          echo "$BAD" | head -c 500
-          echo
-          echo "$BAD" | grep -q '"ok":false' || { echo "FAIL: invalid CIN was not rejected"; exit 1; }
+          echo "$BAD" >> "$RESULT"
+          echo >> "$RESULT"
+          if echo "$BAD" | grep -q '"ok":false'; then
+            echo "CHECK invalid CIN rejected ... PASS" >> "$RESULT"
+          else
+            echo "CHECK invalid CIN rejected ... FAIL" >> "$RESULT"; PASS=0
+          fi
 
-          echo "SMOKE TEST PASSED"
+          echo "VERDICT: $([ "$PASS" = 1 ] && echo PASSED || echo FAILED)" >> "$RESULT"
+
+          BODY=$(jq -Rs '{description:"audit-assistant edge smoke test",public:false,files:{"smoke-test.md":{content:.}}}' "$RESULT")
+          GIST=$(curl -s -X POST https://api.github.com/gists \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -d "$BODY")
+          echo "gist: $(echo "$GIST" | jq -r '.html_url // .message')"
+
+          echo "----- result -----"
+          cat "$RESULT"
+          [ "$PASS" = 1 ]
