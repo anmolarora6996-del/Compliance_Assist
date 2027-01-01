@@ -2,15 +2,12 @@ name: Edge function smoke test
 
 # Temporary verification workflow: exercises the deployed fetch-company-data
 # edge function end-to-end from a GitHub runner (full internet access), and
-# stores the raw output in the Supabase `smoke_test_results` table for retrieval.
+# stores the raw output via the `smoke-log` edge function into the Supabase
+# `smoke_test_results` table for retrieval.
 
 on:
   workflow_dispatch:
   push:
-
-env:
-  SUPABASE_URL: https://iberpsencgauqfaibqdi.supabase.co
-  SUPABASE_ANON_KEY: sb_publishable_DurnJDrRbld4wbzNRFx3Rg_R458R6Td
 
 jobs:
   smoke-test:
@@ -19,7 +16,8 @@ jobs:
       - name: Test fetch-company-data edge function
         run: |
           set -u
-          URL="$SUPABASE_URL/functions/v1/fetch-company-data"
+          URL="https://iberpsencgauqfaibqdi.supabase.co/functions/v1/fetch-company-data"
+          LOGURL="https://iberpsencgauqfaibqdi.supabase.co/functions/v1/smoke-log"
           RESULT=/tmp/result.md
           : > "$RESULT"
           PASS=1
@@ -60,14 +58,9 @@ jobs:
 
           BODY=$(jq -n --arg run "${{ github.run_id }}" --arg sha "${{ github.sha }}" \
             --arg payload "$(cat "$RESULT")" \
-            '[{run_id: $run, head_sha: $sha, payload: $payload}]')
-          curl -s -m 30 -X POST "$SUPABASE_URL/rest/v1/smoke_test_results?select=id" \
-            -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
-            -H "Content-Type: application/json" \
-            -H "Prefer: return=representation" \
-            -d "$BODY" -o /tmp/insert.json -w "supabase_insert_http=%{http_code}\n"
-          cat /tmp/insert.json
+            '{run_id: $run, head_sha: $sha, payload: $payload}')
+          curl -s -m 30 -X POST "$LOGURL" -H "Content-Type: application/json" \
+            -d "$BODY" -w "\nsmoke_log_http=%{http_code}\n"
 
           echo "----- result -----"
           cat "$RESULT"
