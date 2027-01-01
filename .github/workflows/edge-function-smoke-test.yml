@@ -1,0 +1,48 @@
+name: Edge function smoke test
+
+# Temporary diagnostic workflow: exercises the full user-facing chain
+# (Vercel production URL -> /api/fetch-company -> Supabase edge function)
+# from a GitHub runner, and stores output via the `smoke-log` edge function.
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test full fetch chain through Vercel
+        run: |
+          set -u
+          APP="https://audit-assistant-gho7pkenl-anmolarora6996-dels-projects.vercel.app"
+          EDGE="https://iberpsencgauqfaibqdi.supabase.co/functions/v1/fetch-company-data"
+          LOGURL="https://iberpsencgauqfaibqdi.supabase.co/functions/v1/smoke-log"
+          RESULT=/tmp/result.md
+          : > "$RESULT"
+
+          echo "=== Homepage check ===" >> "$RESULT"
+          curl -s -m 30 -o /dev/null -w "homepage_http=%{http_code}\n" "$APP/" >> "$RESULT"
+          echo >> "$RESULT"
+
+          for CIN in L17110MH1973PLC019786 U72900TN2004PTC044753 L27100KA1981PLC000499 U29100DL1980PLC037562 U29100DL1980PLC099999; do
+            echo "=== Vercel chain: $CIN ===" >> "$RESULT"
+            curl -s -m 90 -X POST "$APP/api/fetch-company" \
+              -H "Content-Type: application/json" \
+              -d "{\"cin\":\"$CIN\"}" -w "\nhttp=%{http_code}\n" | head -c 1600 >> "$RESULT"
+            echo >> "$RESULT"
+          done
+
+          echo "=== Direct edge function: TCS U72900TN2004PTC044753 ===" >> "$RESULT"
+          curl -s -m 60 -X POST "$EDGE" -H "Content-Type: application/json" \
+            -d '{"cin":"U72900TN2004PTC044753"}' -w "\nhttp=%{http_code}\n" | head -c 1600 >> "$RESULT"
+          echo >> "$RESULT"
+
+          BODY=$(jq -n --arg run "${{ github.run_id }}" --arg sha "${{ github.sha }}" \
+            --arg payload "$(cat "$RESULT")" \
+            '{run_id: $run, head_sha: $sha, payload: $payload}')
+          curl -s -m 30 -X POST "$LOGURL" -H "Content-Type: application/json" \
+            -d "$BODY" -w "\nsmoke_log_http=%{http_code}\n"
+
+          echo "----- result -----"
+          cat "$RESULT"
