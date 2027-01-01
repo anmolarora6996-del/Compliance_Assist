@@ -25,7 +25,7 @@ team can use it simultaneously.
 | Check for non-compliance | Mark each item **Compliant / Non-Compliant / Pending / N/A**; the **Findings** tab computes the compliance score and lists every non-compliant / overdue item |
 | Creative layout (Canva) | The dashboard layout was designed as a Canva reference — see `design/audit-assistant-layout.png` and `public/audit-assistant-layout.png` |
 | No bugs | TypeScript build + runtime smoke tests pass; all pages and API routes verified |
-| Shareable / team simultaneous use | Supabase Auth + Row Level Security: every signed-in user shares the same companies, checklists and documents in real time |
+| Shareable / team simultaneous use | No sign-in needed — open access. Everyone with the link shares the same companies, checklists and documents in real time (optional sign-in to identify members) |
 
 ## 🚀 Quick start (self-host)
 
@@ -77,12 +77,14 @@ For this deployment the backend is **Supabase `supabase-coral-candle`**:
 > The publishable/anon key is safe to expose publicly (it is designed for browser use).
 > Never expose the `service_role` key in the app.
 
-## 🔐 Authentication & team sharing
+## 🔐 Access & team sharing
 
-- Users sign up / sign in with email + password (Supabase Auth).
-- Every authenticated user can read and work on **all** companies, checklists and
-  documents — the workspace is shared team-wide, so multiple team members can audit
-  simultaneously without any per-user data isolation.
+- **No sign-in required** — the app opens directly; anyone with the link can view and work
+  on the shared workspace.
+- **Sign-in is optional** (available from the top bar) for team members who want to
+  identify themselves — their name appears on the Team page and on checklist changes.
+- The workspace is **shared team-wide**: all members see the same companies, checklists and
+  documents and can work simultaneously.
 
 ## 📋 The compliance checklist
 

@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { useAuth } from "@/lib/useAuth";
@@ -16,14 +14,7 @@ export function AppShell({
   subtitle?: string;
   children: React.ReactNode;
 }) {
-  const { user, loading, configured } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!loading && !user && configured) {
-      router.replace("/login");
-    }
-  }, [loading, user, configured, router]);
+  const { loading, configured } = useAuth();
 
   if (loading) {
     return (
@@ -36,29 +27,21 @@ export function AppShell({
     );
   }
 
-  if (!user) {
-    if (!configured) {
-      return (
-        <div className="flex h-screen items-center justify-center bg-slate-100 px-4">
-          <div className="card w-full max-w-md p-7 text-center">
-            <h2 className="text-lg font-bold text-slate-900">Backend not configured</h2>
-            <p className="mt-2 text-sm text-slate-600">
-              Audit Assistant is running, but the Supabase backend is not connected yet.
-            </p>
-            <p className="mt-2 text-xs text-slate-500">
-              Set the <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-brand-700">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-              <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-brand-700">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> environment
-              variables on your deployment and reload the page.
-            </p>
-          </div>
-        </div>
-      );
-    }
+  // No sign-in required — the app opens directly. Sign-in is optional
+  // (available from the top bar) so team members can identify themselves.
+  if (!configured) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-100">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="h-10 w-10 animate-pulse rounded-xl bg-brand-200" />
-          <p className="text-sm font-medium text-slate-500">Redirecting to sign in…</p>
+      <div className="flex h-screen items-center justify-center bg-slate-100 px-4">
+        <div className="card w-full max-w-md p-7 text-center">
+          <h2 className="text-lg font-bold text-slate-900">Backend not configured</h2>
+          <p className="mt-2 text-sm text-slate-600">
+            Audit Assistant is running, but the Supabase backend is not connected yet.
+          </p>
+          <p className="mt-2 text-xs text-slate-500">
+            Set the <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-brand-700">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
+            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-brand-700">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> environment
+            variables on your deployment and reload the page.
+          </p>
         </div>
       </div>
     );

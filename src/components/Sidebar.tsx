@@ -68,7 +68,7 @@ export function Sidebar() {
         <div className="card-dark p-4">
           <p className="text-xs font-semibold text-white">Team Workspace</p>
           <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-            All signed-in members share the same companies, checklists and documents — work simultaneously with your audit team.
+            Open access — no sign-in needed. Everyone shares the same companies, checklists and documents and can work simultaneously. Sign in (optional) to identify yourself.
           </p>
         </div>
       </div>
