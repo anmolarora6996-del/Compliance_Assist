@@ -61,9 +61,13 @@ jobs:
               "https://india-company-master-api.vercel.app/v1/company/$CIN" | head -c 600 >> "$RESULT"
             echo >> "$RESULT"
           done
-          echo "=== DIAG: data.gov.in direct (no key) ===" >> "$RESULT"
+          echo "=== DIAG: data.gov.in with public sample key ===" >> "$RESULT"
           curl -s -m 30 -w "\nhttp=%{http_code}\n" \
-            "https://api.data.gov.in/resource/4dbe5667-7b6b-41d7-82af-211562424d9a?filters%5BCIN%5D=L17110MH1973PLC000477&format=json&limit=10" >> "$RESULT"
+            "https://api.data.gov.in/resource/4dbe5667-7b6b-41d7-82af-211562424d9a?filters%5BCIN%5D=L17110MH1973PLC000477&format=json&limit=10&api-key=579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b" >> "$RESULT"
+          echo >> "$RESULT"
+          echo "=== DIAG: mirror name search RELIANCE ===" >> "$RESULT"
+          curl -s -m 30 -w "\nhttp=%{http_code}\n" \
+            "https://india-company-master-api.vercel.app/v1/search?name=RELIANCE&limit=3" >> "$RESULT"
           echo >> "$RESULT"
 
           echo "VERDICT: $([ "$PASS" = 1 ] && echo PASSED || echo FAILED)" >> "$RESULT"
