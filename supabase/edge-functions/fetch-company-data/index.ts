@@ -323,6 +323,10 @@ function mergeCompany(cin: string, sources: SourceResult[]): Record<string, unkn
     ? r.listing_status.trim()
     : null;
   const listed = /^listed/i.test(mcaListing ?? "") || Boolean(nse) || Boolean(bse);
+  const nic =
+    typeof r.nic_code === "string" && r.nic_code.trim() && !/^NA$/i.test(r.nic_code.trim())
+      ? `(NIC ${r.nic_code.trim()})`
+      : null;
 
   return {
     cin,
@@ -338,10 +342,7 @@ function mergeCompany(cin: string, sources: SourceResult[]): Record<string, unkn
     networth: null,
     turnover: null,
     email: null,
-    activity: [r.industrial_classification, r.nic_code ? `(NIC ${r.nic_code})` : null]
-      .filter(Boolean)
-      .join(" ")
-      .trim() || null,
+    activity: [r.industrial_classification, nic].filter(Boolean).join(" ").trim() || null,
     listingStatus: mcaListing ?? (listed ? "Listed" : "Unlisted"),
     exchanges: [nse ? "NSE" : null, bse ? "BSE" : null].filter(Boolean),
   };
